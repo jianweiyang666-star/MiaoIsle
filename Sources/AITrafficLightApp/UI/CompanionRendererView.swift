@@ -14,6 +14,7 @@ struct MascotActionSprites {
 
 enum CompanionSpriteStore {
     static let miaomiaoSprites: [IslandMood: NSImage] = loadSet(prefix: "miaomiao")
+    static let miaomiaoCupSprites: [IslandMood: NSImage] = loadSet(prefix: "miaomiao_cup")
     static let miaomiaoActions: MascotActionSprites = loadActionSet(prefix: "miaomiao")
 
     static func avatarImage(for theme: IslandTheme = .miaomiao) -> NSImage? {
@@ -23,6 +24,7 @@ enum CompanionSpriteStore {
 
     static func prewarmAll() {
         _ = miaomiaoSprites
+        _ = miaomiaoCupSprites
         _ = miaomiaoActions
     }
 
@@ -430,10 +432,10 @@ struct CompanionRendererView: View {
                     teaCtx.translateBy(x: w * 0.5, y: s * 0.54 + dropY)
                     teaCtx.scaleBy(x: scaleDown, y: scaleDown)
                     teaCtx.translateBy(x: -w * 0.5, y: -s * 0.54)
-                    drawBobaCreamTeaCup(
+                    drawStorybookStickerMilkTeaCup(
                         ctx: &teaCtx,
                         cx: w * 0.5,
-                        cy: s * 0.56,
+                        cy: s * 0.54,
                         s: s,
                         t: time,
                         mood: mood,
@@ -490,9 +492,9 @@ struct CompanionRendererView: View {
         }
     }
 
-    // MARK: - 4-State Creamy Milk-Foam Boba Tea Cup
+    // MARK: - 4-State Hand-Drawn Storybook Sticker Milk-Tea Cup (100% Matching Miaomiao Art Style)
 
-    private func drawBobaCreamTeaCup(
+    private func drawStorybookStickerMilkTeaCup(
         ctx: inout GraphicsContext,
         cx: CGFloat,
         cy: CGFloat,
@@ -501,354 +503,158 @@ struct CompanionRendererView: View {
         mood: IslandMood,
         doneAge: Double
     ) {
-        let u = s / 36.0 // normalized unit scale (1.0 at 36pt)
+        let u = s / 36.0
 
         // Restrained physical motion per mood
         var rattleRad: Double = 0
         var rattleX: CGFloat = 0
         var bobY: CGFloat = 0
+        var scaleX: CGFloat = 1.0
+        var scaleY: CGFloat = 1.0
         switch mood {
         case .idle:
-            bobY = 0
+            let breath = sin(t * 1.1)
+            bobY = CGFloat(breath) * 0.25 * u
         case .working:
-            bobY = CGFloat(sin(t * 2.1)) * 0.45 * u
+            let wave = sin(t * 2.2)
+            bobY = CGFloat(wave) * 0.55 * u
+            scaleX = 1.0 - CGFloat(wave) * 0.010
+            scaleY = 1.0 + CGFloat(wave) * 0.012
         case .attention:
-            let c = t.truncatingRemainder(dividingBy: 2.4)
-            let pos = c < 0 ? c + 2.4 : c
-            if pos < 0.36 {
-                let env = sin((pos / 0.36) * .pi)
-                rattleRad = sin(pos * 42.0) * 0.055 * env
-                rattleX = CGFloat(sin(pos * 42.0) * env) * 0.8 * u
+            // Playful subtle alert tilt + periodic brisk micro-rattle
+            rattleRad = -0.075
+            let c = t.truncatingRemainder(dividingBy: 2.2)
+            let pos = c < 0 ? c + 2.2 : c
+            if pos < 0.38 {
+                let env = sin((pos / 0.38) * .pi)
+                rattleRad += sin(pos * 44.0) * 0.068 * env
+                rattleX = CGFloat(sin(pos * 44.0) * env) * 0.85 * u
             }
         case .done:
-            bobY = CGFloat(sin(t * 2.3)) * 0.55 * u
+            let wave = sin(t * 2.5)
+            bobY = CGFloat(wave) * 0.65 * u
+            scaleX = 1.0 - CGFloat(wave) * 0.012
+            scaleY = 1.0 + CGFloat(wave) * 0.014
         }
 
-        // Soft diffused mood backlight behind the creamy boba glass
+        // Soft diffused mood backlight behind the hand-drawn sticker milk tea cup
         let idleBreath = 0.045 + 0.025 * (0.5 + 0.5 * sin(t * 0.78))
         let glowColor: Color = switch mood {
         case .idle: Color.white.opacity(idleBreath)
-        case .working: Color(red: 1.0, green: 0.82, blue: 0.60).opacity(0.20)
-        case .attention: Color(red: 1.0, green: 0.38, blue: 0.44).opacity(0.24)
-        case .done: Color(red: 0.34, green: 0.90, blue: 0.66).opacity(0.21)
+        case .working: Color(red: 1.0, green: 0.78, blue: 0.50).opacity(0.24)
+        case .attention: Color(red: 1.0, green: 0.40, blue: 0.48).opacity(0.28)
+        case .done: Color(red: 0.38, green: 0.90, blue: 0.64).opacity(0.26)
         }
-        let glowR = s * 0.46
+        let glowR = s * 0.48
         ctx.fill(
-            Path(ellipseIn: CGRect(x: cx - glowR, y: cy - glowR * 0.86, width: glowR * 2, height: glowR * 1.72)),
+            Path(ellipseIn: CGRect(x: cx - glowR, y: cy - glowR * 0.88, width: glowR * 2, height: glowR * 1.76)),
             with: .radialGradient(
                 Gradient(colors: [glowColor, .clear]),
                 center: CGPoint(x: cx, y: cy),
-                startRadius: s * 0.04,
+                startRadius: s * 0.05,
                 endRadius: glowR
             )
         )
 
-        let cupCenter = CGPoint(x: cx + rattleX, y: cy + 2.6 * u + bobY)
-        let cupW: CGFloat = 13.8 * u
-        let cupH: CGFloat = 14.2 * u
-        let x0 = cupCenter.x - cupW * 0.5
-        let x1 = cupCenter.x + cupW * 0.5
-        let topY = cupCenter.y - cupH * 0.5
-        let baseY = cupCenter.y + cupH * 0.5
+        // Draw high-DPI storybook hand-drawn sticker cup sprite anchored cleanly to base
+        let cupCenter = CGPoint(x: cx + rattleX, y: cy + 0.8 * u + bobY)
+        let drawSide = s * (isCompactStage ? 0.96 : 0.92)
+        let idleOpacity: Double = mood == .idle ? (0.76 + 0.06 * (0.5 + 0.5 * sin(t * 0.78))) : 1.0
 
-        // Grounding minimalist surface hairline beneath glass
-        var groundLine = Path()
-        groundLine.move(to: CGPoint(x: cx - 8.0 * u, y: baseY + 1.5 * u))
-        groundLine.addLine(to: CGPoint(x: cx + 8.0 * u, y: baseY + 1.5 * u))
-        ctx.stroke(
-            groundLine,
-            with: .color(Color.white.opacity(mood == .idle ? 0.17 : 0.34)),
-            style: StrokeStyle(lineWidth: max(0.8, 1.08 * u), lineCap: .round)
-        )
-
-        ctx.drawLayer { cupCtx in
-            cupCtx.translateBy(x: cupCenter.x, y: baseY)
-            cupCtx.rotate(by: .radians(rattleRad))
-            cupCtx.translateBy(x: -cupCenter.x, y: -baseY)
-
-            let idleDim = 0.58 + 0.06 * (0.5 + 0.5 * sin(t * 0.78))
-
-            // 1. Pastel rose-blush boba straw tilted gracefully out the top right
-            var straw = Path()
-            straw.move(to: CGPoint(x: cupCenter.x + 0.6 * u, y: topY + 2.2 * u))
-            straw.addLine(to: CGPoint(x: cupCenter.x + 3.1 * u, y: topY - 4.8 * u))
-            let strawColor: Color = switch mood {
-            case .idle: Color(white: 0.76).opacity(idleDim + 0.06)
-            case .working: Color(red: 0.98, green: 0.76, blue: 0.82)
-            case .attention: Color(red: 1.0, green: 0.66, blue: 0.72)
-            case .done: Color(red: 0.98, green: 0.78, blue: 0.84)
+        if let cupImg = CompanionSpriteStore.miaomiaoCupSprites[mood] ?? CompanionSpriteStore.miaomiaoCupSprites[.done] {
+            ctx.drawLayer { layerCtx in
+                layerCtx.opacity = idleOpacity
+                let pivotY = drawSide * 0.42
+                let drawRect = CGRect(x: -drawSide * 0.5, y: -drawSide * 0.5 - pivotY, width: drawSide, height: drawSide)
+                layerCtx.translateBy(x: cupCenter.x, y: cupCenter.y + pivotY)
+                layerCtx.rotate(by: Angle(radians: rattleRad))
+                layerCtx.scaleBy(x: scaleX, y: scaleY)
+                let resolved = layerCtx.resolve(Image(nsImage: cupImg))
+                layerCtx.draw(resolved, in: drawRect)
             }
-            cupCtx.stroke(
-                straw,
-                with: .color(strawColor),
-                style: StrokeStyle(lineWidth: max(1.35, 1.95 * u), lineCap: .round)
-            )
-
-            // 2. Rounded cylindrical boba glass body
-            let cupRect = CGRect(x: x0, y: topY, width: cupW, height: cupH)
-            let cupPath = Path(roundedRect: cupRect, cornerRadius: 3.1 * u)
-
-            let teaColors: [Color] = switch mood {
-            case .idle:
-                [Color(white: 0.58).opacity(idleDim * 0.88), Color(white: 0.44).opacity(idleDim * 0.92)]
-            case .working:
-                // Warm oat-amber milk tea
-                [Color(red: 0.96, green: 0.79, blue: 0.62), Color(red: 0.84, green: 0.60, blue: 0.42)]
-            case .attention:
-                // Vivid strawberry-rose milk tea
-                [Color(red: 0.96, green: 0.58, blue: 0.63), Color(red: 0.80, green: 0.36, blue: 0.43)]
-            case .done:
-                // Fresh creamy matcha-mint milk tea
-                [Color(red: 0.66, green: 0.90, blue: 0.75), Color(red: 0.42, green: 0.77, blue: 0.59)]
-            }
-            cupCtx.fill(
-                cupPath,
-                with: .linearGradient(
-                    Gradient(colors: teaColors),
-                    startPoint: CGPoint(x: x0, y: topY + 3.5 * u),
-                    endPoint: CGPoint(x: x1, y: baseY)
-                )
-            )
-
-            // 3. Clipped interior: creamy whipped milk-foam crown + 3 brown-sugar boba pearls + live dot + glass shine
-            cupCtx.drawLayer { innerCtx in
-                innerCtx.clip(to: cupPath)
-
-                // Thick creamy white cheese/milk-foam crown with subtle wavy bottom scallop
-                let foamBottom = topY + 4.2 * u
-                var foam = Path()
-                foam.move(to: CGPoint(x: x0 - 0.5 * u, y: topY - 0.5 * u))
-                foam.addLine(to: CGPoint(x: x1 + 0.5 * u, y: topY - 0.5 * u))
-                foam.addLine(to: CGPoint(x: x1 + 0.5 * u, y: foamBottom))
-                foam.addQuadCurve(
-                    to: CGPoint(x: cupCenter.x + cupW * 0.16, y: foamBottom + 0.35 * u),
-                    control: CGPoint(x: x1 - cupW * 0.18, y: foamBottom + 1.05 * u)
-                )
-                foam.addQuadCurve(
-                    to: CGPoint(x: cupCenter.x - cupW * 0.18, y: foamBottom + 0.20 * u),
-                    control: CGPoint(x: cupCenter.x, y: foamBottom - 0.55 * u)
-                )
-                foam.addQuadCurve(
-                    to: CGPoint(x: x0 - 0.5 * u, y: foamBottom),
-                    control: CGPoint(x: x0 + cupW * 0.16, y: foamBottom + 0.95 * u)
-                )
-                foam.closeSubpath()
-
-                let foamA: Color = mood == .idle ? Color(white: 0.84).opacity(idleDim + 0.06) : Color(red: 1.0, green: 0.99, blue: 0.98)
-                let foamB: Color = mood == .idle ? Color(white: 0.72).opacity(idleDim + 0.02) : Color(red: 0.95, green: 0.92, blue: 0.90)
-                innerCtx.fill(
-                    foam,
-                    with: .linearGradient(
-                        Gradient(colors: [foamA, foamB]),
-                        startPoint: CGPoint(x: cupCenter.x, y: topY),
-                        endPoint: CGPoint(x: cupCenter.x, y: foamBottom + 1.0 * u)
-                    )
-                )
-
-                // 3 signature brown-sugar boba pearls resting cleanly along the bottom of the glass
-                let pearlBaseColor: Color = mood == .idle
-                    ? Color(white: 0.26).opacity(0.68)
-                    : Color(red: 0.29, green: 0.19, blue: 0.17).opacity(0.90)
-                let pearlSpecs: [(CGFloat, CGFloat, Double)] = [
-                    (-3.45, -2.25, 0.0),
-                    (0.0, -1.95, 1.8),
-                    (3.45, -2.25, 3.6)
-                ]
-                for (dx, dy, ph) in pearlSpecs {
-                    let gentleFloat: CGFloat = (mood == .working || mood == .done)
-                        ? CGFloat(sin(t * 2.6 + ph)) * 0.28 * u
-                        : 0
-                    let px = cupCenter.x + dx * u
-                    let py = baseY + dy * u + gentleFloat
-                    let pr = 1.48 * u
-                    innerCtx.fill(
-                        Path(ellipseIn: CGRect(x: px - pr, y: py - pr, width: pr * 2, height: pr * 2)),
-                        with: .color(pearlBaseColor)
-                    )
-                    // Microscopic glossy pearl reflection
-                    if mood != .idle {
-                        let hr = 0.42 * u
-                        innerCtx.fill(
-                            Path(ellipseIn: CGRect(x: px - pr * 0.42 - hr * 0.5, y: py - pr * 0.45 - hr * 0.5, width: hr, height: hr)),
-                            with: .color(Color.white.opacity(0.42))
-                        )
-                    }
-                }
-
-                // Minimalist glowing center status pearl emblem between foam & boba
-                let badgePulse: CGFloat = (mood == .working || mood == .attention)
-                    ? CGFloat(1.0 + 0.09 * sin(t * (mood == .attention ? 5.0 : 3.0)))
-                    : 1.0
-                let badgeR = 1.38 * u * badgePulse
-                let badgeY = topY + cupH * 0.54
-                let badgeColor: Color = switch mood {
-                case .idle: Color.white.opacity(0.32)
-                case .working: Color(red: 1.0, green: 0.94, blue: 0.72).opacity(0.95)
-                case .attention: Color(red: 1.0, green: 0.92, blue: 0.93).opacity(0.96)
-                case .done: Color(red: 0.96, green: 1.0, blue: 0.97).opacity(0.96)
-                }
-                if mood != .idle {
-                    innerCtx.fill(
-                        Path(ellipseIn: CGRect(x: cupCenter.x - badgeR * 1.9, y: badgeY - badgeR * 1.9, width: badgeR * 3.8, height: badgeR * 3.8)),
-                        with: .color(badgeColor.opacity(0.28))
-                    )
-                }
-                innerCtx.fill(
-                    Path(ellipseIn: CGRect(x: cupCenter.x - badgeR, y: badgeY - badgeR, width: badgeR * 2, height: badgeR * 2)),
-                    with: .color(badgeColor)
-                )
-
-                // Soft vertical frosted-glass specular highlight along left side
-                let sheenRect = CGRect(x: x0 + 1.55 * u, y: topY + 1.6 * u, width: 1.45 * u, height: cupH - 3.6 * u)
-                innerCtx.fill(
-                    Path(roundedRect: sheenRect, cornerRadius: 0.7 * u),
-                    with: .color(Color.white.opacity(mood == .idle ? 0.14 : 0.34))
-                )
-
-                // Restrained champagne diagonal shimmer sweep on completion
-                if mood == .done {
-                    let shimmerCycle: Double = 8.5
-                    let periodicPhase = (t.truncatingRemainder(dividingBy: shimmerCycle) + shimmerCycle).truncatingRemainder(dividingBy: shimmerCycle)
-                    let shimmerProgress: Double?
-                    if doneAge >= 0 && doneAge < 1.15 {
-                        shimmerProgress = doneAge / 1.15
-                    } else if periodicPhase < 1.05 {
-                        shimmerProgress = periodicPhase / 1.05
-                    } else {
-                        shimmerProgress = nil
-                    }
-                    if let sp = shimmerProgress {
-                        let eased = Self.smoothstep(sp)
-                        let bandCenterX = (cupCenter.x - cupW * 0.95) + CGFloat(eased) * (cupW * 1.9)
-                        let bandW = cupW * 0.38
-                        var sheen = Path()
-                        sheen.move(to: CGPoint(x: bandCenterX - bandW * 0.5 + 3.0 * u, y: topY))
-                        sheen.addLine(to: CGPoint(x: bandCenterX + bandW * 0.5 + 3.0 * u, y: topY))
-                        sheen.addLine(to: CGPoint(x: bandCenterX + bandW * 0.5 - 3.0 * u, y: baseY))
-                        sheen.addLine(to: CGPoint(x: bandCenterX - bandW * 0.5 - 3.0 * u, y: baseY))
-                        sheen.closeSubpath()
-                        let sheenAlpha = 0.42 * sin(sp * .pi)
-                        innerCtx.fill(
-                            sheen,
-                            with: .linearGradient(
-                                Gradient(colors: [
-                                    .clear,
-                                    Color(red: 1.0, green: 0.98, blue: 0.94).opacity(sheenAlpha),
-                                    .clear
-                                ]),
-                                startPoint: CGPoint(x: bandCenterX - bandW * 0.6, y: topY),
-                                endPoint: CGPoint(x: bandCenterX + bandW * 0.6, y: baseY)
-                            )
-                        )
-                    }
-                }
-            }
-
-            // Crisp frosted glass rim outline
-            cupCtx.stroke(
-                cupPath,
-                with: .color(Color.white.opacity(mood == .idle ? 0.34 : 0.78)),
-                style: StrokeStyle(lineWidth: max(0.75, 1.05 * u))
-            )
         }
 
-        // State-specific minimalist aroma wisps & accent cues above the milk-foam glass
+        // Restrained live 120Hz mood cues layered gracefully around the hand-drawn dome lid
+        let lidTopY = cupCenter.y - drawSide * 0.34
         switch mood {
         case .idle:
             break
 
         case .working:
-            // 3 silky rising translucent aroma curls around the straw (true 0 -> peak -> 0 fade)
-            for idx in 0..<3 {
-                let offset = CGFloat(idx - 1) * 3.7 * u - 1.0 * u
-                let phase = t * 2.4 + Double(idx) * 1.15
-                let rawRise = (t * 0.48 + Double(idx) * 0.333).truncatingRemainder(dividingBy: 1.0)
+            // 2 silky rising white steam wisps on upper-left of dome lid (balancing the tilted straw on right)
+            for idx in 0..<2 {
+                let offset = CGFloat(idx == 0 ? -5.8 : -2.2) * u
+                let phase = t * 2.5 + Double(idx) * 1.35
+                let rawRise = (t * 0.50 + Double(idx) * 0.45).truncatingRemainder(dividingBy: 1.0)
                 let rise = rawRise < 0 ? rawRise + 1.0 : rawRise
                 let sx = cupCenter.x + offset
-                let y0 = topY - 1.1 * u - CGFloat(rise) * 2.0 * u
-                let curlH = (5.2 + CGFloat(idx == 1 ? 1.5 : 0)) * u * CGFloat(0.78 + 0.22 * sin(rise * .pi))
+                let y0 = lidTopY + 1.6 * u - CGFloat(rise) * 2.0 * u
+                let curlH = (5.0 + CGFloat(idx == 1 ? 1.4 : 0)) * u * CGFloat(0.78 + 0.22 * sin(rise * .pi))
                 let y1 = y0 - curlH
                 var steam = Path()
                 steam.move(to: CGPoint(x: sx, y: y0))
                 steam.addCurve(
-                    to: CGPoint(x: sx + CGFloat(sin(phase)) * 1.2 * u, y: y1),
-                    control1: CGPoint(x: sx - 1.35 * u, y: y0 - curlH * 0.36),
-                    control2: CGPoint(x: sx + 1.35 * u, y: y0 - curlH * 0.72)
+                    to: CGPoint(x: sx + CGFloat(sin(phase)) * 1.15 * u, y: y1),
+                    control1: CGPoint(x: sx - 1.3 * u, y: y0 - curlH * 0.36),
+                    control2: CGPoint(x: sx + 1.3 * u, y: y0 - curlH * 0.72)
                 )
                 let bell = pow(sin(rise * .pi), 1.35)
-                let alpha = bell * (0.48 + 0.28 * (0.5 + 0.5 * sin(phase)))
+                let alpha = bell * (0.54 + 0.28 * (0.5 + 0.5 * sin(phase)))
                 if alpha > 0.015 {
                     ctx.stroke(
                         steam,
-                        with: .color(Color(red: 1.0, green: 0.96, blue: 0.94).opacity(alpha)),
-                        style: StrokeStyle(lineWidth: max(0.85, 1.14 * u), lineCap: .round)
+                        with: .color(Color(red: 1.0, green: 0.96, blue: 0.92).opacity(alpha)),
+                        style: StrokeStyle(lineWidth: max(0.85, 1.12 * u), lineCap: .round)
                     )
                 }
             }
 
         case .attention:
-            // Gentle warning wisp + Apple-style heartbeat coral dot with soft expanding radar ring
-            let phase = t * 3.6
-            var wisp = Path()
-            let sx = cupCenter.x - 2.6 * u
-            wisp.move(to: CGPoint(x: sx, y: topY - 1.0 * u))
-            wisp.addCurve(
-                to: CGPoint(x: sx + CGFloat(sin(phase)) * 1.1 * u, y: topY - 6.8 * u),
-                control1: CGPoint(x: sx - 1.25 * u, y: topY - 3.1 * u),
-                control2: CGPoint(x: sx + 1.25 * u, y: topY - 5.0 * u)
-            )
-            ctx.stroke(
-                wisp,
-                with: .color(Color(red: 1.0, green: 0.76, blue: 0.78).opacity(0.64)),
-                style: StrokeStyle(lineWidth: max(0.85, 1.14 * u), lineCap: .round)
-            )
-
-            let dotCenter = CGPoint(x: cupCenter.x + cupW * 0.56, y: topY - 2.0 * u)
+            // Apple-style heartbeat coral red notification dot with expanding radar pulse ring at upper-right
+            let dotCenter = CGPoint(x: cupCenter.x + drawSide * 0.36, y: cupCenter.y - drawSide * 0.32)
             let beatCycle = (t.truncatingRemainder(dividingBy: 1.65) + 1.65).truncatingRemainder(dividingBy: 1.65) / 1.65
             let pulseBump: Double = beatCycle < 0.22
                 ? sin((beatCycle / 0.22) * .pi) * 0.16
                 : (beatCycle >= 0.28 && beatCycle < 0.48 ? sin(((beatCycle - 0.28) / 0.20) * .pi) * 0.10 : 0)
-            let dotR = 2.5 * u * CGFloat(1.0 + pulseBump)
+            let dotR = 2.6 * u * CGFloat(1.0 + pulseBump)
 
             let ringR = dotR * CGFloat(1.0 + beatCycle * 2.15)
-            let ringAlpha = pow(max(0, 1.0 - beatCycle), 1.85) * 0.46
+            let ringAlpha = pow(max(0, 1.0 - beatCycle), 1.85) * 0.50
             if ringAlpha > 0.02 {
                 ctx.stroke(
                     Path(ellipseIn: CGRect(x: dotCenter.x - ringR, y: dotCenter.y - ringR, width: ringR * 2, height: ringR * 2)),
-                    with: .color(Color(red: 1.0, green: 0.36, blue: 0.40).opacity(ringAlpha)),
-                    style: StrokeStyle(lineWidth: max(0.75, 0.98 * u))
+                    with: .color(Color(red: 1.0, green: 0.38, blue: 0.42).opacity(ringAlpha)),
+                    style: StrokeStyle(lineWidth: max(0.75, 1.0 * u))
                 )
             }
 
             ctx.fill(
-                Path(ellipseIn: CGRect(x: dotCenter.x - dotR * 1.85, y: dotCenter.y - dotR * 1.85, width: dotR * 3.7, height: dotR * 3.7)),
-                with: .color(Color(red: 1.0, green: 0.34, blue: 0.38).opacity(0.24))
+                Path(ellipseIn: CGRect(x: dotCenter.x - dotR * 1.9, y: dotCenter.y - dotR * 1.9, width: dotR * 3.8, height: dotR * 3.8)),
+                with: .color(Color(red: 1.0, green: 0.36, blue: 0.40).opacity(0.28))
             )
             ctx.fill(
                 Path(ellipseIn: CGRect(x: dotCenter.x - dotR, y: dotCenter.y - dotR, width: dotR * 2, height: dotR * 2)),
-                with: .color(Color(red: 1.0, green: 0.36, blue: 0.40))
+                with: .color(Color(red: 1.0, green: 0.38, blue: 0.42))
             )
 
         case .done:
-            // Soft fragrant aroma + 2 delicate twinkling completion sparkles (warm gold + fresh mint)
-            for idx in 0..<2 {
-                let sx = cupCenter.x + CGFloat(idx == 0 ? -3.4 : 4.2) * u
-                let phase = t * 2.1 + Double(idx) * 1.3
-                var aroma = Path()
-                aroma.move(to: CGPoint(x: sx, y: topY - 1.0 * u))
-                aroma.addCurve(
-                    to: CGPoint(x: sx + CGFloat(sin(phase)) * 0.95 * u, y: topY - 6.2 * u),
-                    control1: CGPoint(x: sx - 1.0 * u, y: topY - 2.8 * u),
-                    control2: CGPoint(x: sx + 1.0 * u, y: topY - 4.6 * u)
-                )
-                ctx.stroke(
-                    aroma,
-                    with: .color(Color.white.opacity(0.56)),
-                    style: StrokeStyle(lineWidth: max(0.85, 1.10 * u), lineCap: .round)
+            // Completion burst shimmer + 3 delicate twinkling golden & mint 4-point star sparkles
+            let entryGlow: Double = (doneAge >= 0 && doneAge < 1.15) ? sin((doneAge / 1.15) * .pi) * 0.24 : 0
+            if entryGlow > 0.01 {
+                let haloR = drawSide * 0.56
+                ctx.fill(
+                    Path(ellipseIn: CGRect(x: cupCenter.x - haloR, y: cupCenter.y - haloR, width: haloR * 2, height: haloR * 2)),
+                    with: .radialGradient(
+                        Gradient(colors: [Color(red: 0.58, green: 0.98, blue: 0.78).opacity(entryGlow), .clear]),
+                        center: cupCenter,
+                        startRadius: drawSide * 0.1,
+                        endRadius: haloR
+                    )
                 )
             }
-            drawMiniStar(ctx: &ctx, center: CGPoint(x: cupCenter.x - 8.6 * u, y: topY - 2.4 * u), radius: 2.5 * u, color: Color(red: 1.0, green: 0.86, blue: 0.56), t: t * 1.05)
-            drawMiniStar(ctx: &ctx, center: CGPoint(x: cupCenter.x + 9.0 * u, y: topY - 3.8 * u), radius: 2.3 * u, color: Color(red: 0.36, green: 0.92, blue: 0.66), t: t * 1.05 + 1.4)
+            drawMiniStar(ctx: &ctx, center: CGPoint(x: cupCenter.x + drawSide * 0.38, y: cupCenter.y - drawSide * 0.24), radius: 2.7 * u, color: Color(red: 1.0, green: 0.86, blue: 0.48), t: t * 1.05)
+            drawMiniStar(ctx: &ctx, center: CGPoint(x: cupCenter.x - drawSide * 0.39, y: cupCenter.y + drawSide * 0.12), radius: 2.3 * u, color: Color(red: 1.0, green: 0.88, blue: 0.56), t: t * 1.05 + 1.1)
+            drawMiniStar(ctx: &ctx, center: CGPoint(x: cupCenter.x - drawSide * 0.32, y: cupCenter.y + drawSide * 0.30), radius: 1.9 * u, color: Color(red: 0.40, green: 0.94, blue: 0.70), t: t * 1.05 + 2.1)
         }
     }
 

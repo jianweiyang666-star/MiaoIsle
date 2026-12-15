@@ -1175,36 +1175,68 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             NSColor.black.setFill()
             NSColor.black.setStroke()
 
-            // 1. Minimalist tilted boba straw
+            // 1. Minimalist tilted straw emerging from dome lid
             let straw = NSBezierPath()
-            straw.lineWidth = 1.75
+            straw.lineWidth = 1.65
             straw.lineCapStyle = .round
-            straw.move(to: NSPoint(x: 9.2, y: 12.2))
-            straw.line(to: NSPoint(x: 11.7, y: 16.8))
+            straw.move(to: NSPoint(x: 9.0, y: 12.6))
+            straw.line(to: NSPoint(x: 10.9, y: 16.9))
             straw.stroke()
 
-            // 2. Rounded cylindrical boba milk-foam glass silhouette
-            let body = NSBezierPath(
-                roundedRect: NSRect(x: 3.4, y: 1.5, width: 11.2, height: 11.6),
-                xRadius: 2.6,
-                yRadius: 2.6
+            // 2. Dome milk-tea lid + crisp rim
+            let dome = NSBezierPath()
+            dome.move(to: NSPoint(x: 4.1, y: 11.7))
+            dome.curve(
+                to: NSPoint(x: 13.9, y: 11.7),
+                controlPoint1: NSPoint(x: 4.9, y: 15.1),
+                controlPoint2: NSPoint(x: 13.1, y: 15.1)
             )
+            dome.close()
+            dome.fill()
+
+            let rim = NSBezierPath(
+                roundedRect: NSRect(x: 2.8, y: 10.4, width: 12.4, height: 1.8),
+                xRadius: 0.9,
+                yRadius: 0.9
+            )
+            rim.fill()
+
+            // 3. Tapered specialty milk-tea takeaway cup body
+            let body = NSBezierPath()
+            body.move(to: NSPoint(x: 4.0, y: 9.7))
+            body.line(to: NSPoint(x: 14.0, y: 9.7))
+            body.line(to: NSPoint(x: 12.6, y: 2.1))
+            body.curve(
+                to: NSPoint(x: 11.7, y: 1.4),
+                controlPoint1: NSPoint(x: 12.5, y: 1.65),
+                controlPoint2: NSPoint(x: 12.15, y: 1.4)
+            )
+            body.line(to: NSPoint(x: 6.3, y: 1.4))
+            body.curve(
+                to: NSPoint(x: 5.4, y: 2.1),
+                controlPoint1: NSPoint(x: 5.85, y: 1.4),
+                controlPoint2: NSPoint(x: 5.5, y: 1.65)
+            )
+            body.close()
             body.fill()
 
-            // 3. Crisp SF-Symbol-style wavy milk-foam separation seam & 3 boba pearl cutouts at bottom
+            // 4. Crisp sleeve cutouts + tiny center heart cutout echoing Scheme 4 cup
             if let ctx = NSGraphicsContext.current?.cgContext {
                 ctx.saveGState()
                 ctx.setBlendMode(.clear)
-                ctx.setLineWidth(1.0)
-                ctx.setLineCap(.round)
-                ctx.move(to: CGPoint(x: 3.2, y: 9.5))
-                ctx.addQuadCurve(to: CGPoint(x: 9.0, y: 9.3), control: CGPoint(x: 6.1, y: 8.6))
-                ctx.addQuadCurve(to: CGPoint(x: 14.8, y: 9.5), control: CGPoint(x: 11.9, y: 10.1))
-                ctx.strokePath()
-
-                for px in [5.4, 8.2, 11.0] as [CGFloat] {
-                    ctx.fillEllipse(in: CGRect(x: px, y: 2.7, width: 1.8, height: 1.8))
-                }
+                ctx.fill(CGRect(x: 3.0, y: 7.7, width: 12.0, height: 0.85))
+                ctx.fill(CGRect(x: 3.0, y: 3.7, width: 12.0, height: 0.85))
+                // Tiny centered heart cutout
+                let hx: CGFloat = 9.0
+                let hy: CGFloat = 5.95
+                let s: CGFloat = 1.65
+                ctx.move(to: CGPoint(x: hx, y: hy - s * 0.85))
+                ctx.addCurve(to: CGPoint(x: hx - s, y: hy + s * 0.25), control1: CGPoint(x: hx - s * 0.95, y: hy - s * 0.35), control2: CGPoint(x: hx - s * 1.15, y: hy + s * 0.05))
+                ctx.addCurve(to: CGPoint(x: hx, y: hy + s * 0.40), control1: CGPoint(x: hx - s * 0.85, y: hy + s * 0.95), control2: CGPoint(x: hx - s * 0.12, y: hy + s * 0.92))
+                ctx.addCurve(to: CGPoint(x: hx + s, y: hy + s * 0.25), control1: CGPoint(x: hx + s * 0.12, y: hy + s * 0.92), control2: CGPoint(x: hx + s * 0.85, y: hy + s * 0.95))
+                ctx.addCurve(to: CGPoint(x: hx, y: hy - s * 0.85), control1: CGPoint(x: hx + s * 1.15, y: hy + s * 0.05), control2: CGPoint(x: hx + s * 0.95, y: hy - s * 0.35))
+                ctx.closePath()
+                ctx.fillPath()
                 ctx.restoreGState()
             }
             return true
