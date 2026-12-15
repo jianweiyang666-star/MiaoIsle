@@ -139,12 +139,13 @@ enum CompanionSpriteStore {
     }
 }
 
-/// Default calm 4-state artisan pour-over coffee cup, with XiaoZhi as a click-to-summon
-/// & occasional in-wing Easter Egg cameo (strictly inside the notch/pill, never dropping downward).
+/// Default high-profile 4-state hand-drawn Miaomiao chibi portrait (with click & periodic 7-action mini-theater),
+/// plus an optional low-key 4-state storybook sticker milk-tea cup mode (click cup to summon Miaomiao).
 struct CompanionRendererView: View {
     let theme: IslandTheme
     let mood: IslandMood
     let size: CGFloat
+    var displayMode: CompanionDisplayMode = .portrait
     var stageWidth: CGFloat? = nil
     var isCompactStage: Bool = false
     var allowExcursionHandoff: Bool = false
@@ -166,6 +167,8 @@ struct CompanionRendererView: View {
     private static let moodCameoDuration: Double = 3.8
     private static let autoCameoCycle: Double = 48.0
     private static let autoCameoWindow: Double = 5.5
+    private static let portraitAutoActionCycle: Double = 30.0
+    private static let portraitAutoActionWindow: Double = 5.2
 
     var body: some View {
         let effectiveWidth = stageWidth ?? size
@@ -339,15 +342,16 @@ struct CompanionRendererView: View {
             return pokeState
         }
 
-        // 2. Status-change brief greeting cameo in compact notch bar
-        if isCompactStage {
+        // 2. Status-change brief greeting animation & periodic mini-theater
+        let allowAutoTheater = (displayMode == .portrait) || isCompactStage
+        if allowAutoTheater {
             let moodGreetingAction: CameoAction = switch mood {
             case .attention: .thinking
             case .done: .teaSip
             case .working: .bugHunt
             case .idle: .napStartle
             }
-            if let moodState = buildState(
+            if isCompactStage, let moodState = buildState(
                 age: moodCameoAge,
                 duration: Self.moodCameoDuration,
                 fadeIn: 0.32,
@@ -358,9 +362,9 @@ struct CompanionRendererView: View {
                 return moodState
             }
 
-            // 3. Occasional automatic cameo inside the left notch wing (every 48s for 5.5s)
-            let cycle = Self.autoCameoCycle
-            let win = Self.autoCameoWindow
+            // 3. Occasional automatic mini-theater (every 30s in portrait mode, 48s in teaCup mode)
+            let cycle = displayMode == .portrait ? Self.portraitAutoActionCycle : Self.autoCameoCycle
+            let win = displayMode == .portrait ? Self.portraitAutoActionWindow : Self.autoCameoWindow
             let mod = time.truncatingRemainder(dividingBy: cycle)
             let c = mod < 0 ? mod + cycle : mod
             let start = cycle - win
@@ -388,7 +392,7 @@ struct CompanionRendererView: View {
                     case 0: .teaSip
                     case 1: .stretchRefresh
                     case 2: .musicVibe
-                    default: .moodPose
+                    default: .teaSip
                     }
                 }
                 if let autoState = buildState(
@@ -421,30 +425,54 @@ struct CompanionRendererView: View {
             let u = s / 36.0
             let cameo = evaluateCameo(time: time, pokeAge: pokeAge, moodCameoAge: moodCameoAge, w: w, s: s)
 
-            // 1. Default 4-State Specialty White Milk-Tea / Floral-Tea Cup (gently settles downward as Miaomiao rises)
-            let cupAlpha = max(0, 1.0 - cameo.alpha * 1.25)
-            if cupAlpha > 0.01 {
-                ctx.drawLayer { teaCtx in
-                    teaCtx.opacity = cupAlpha
-                    let retreat = CGFloat(cameo.alpha)
-                    let scaleDown = 1.0 - retreat * 0.20
-                    let dropY = retreat * 2.4 * u
-                    teaCtx.translateBy(x: w * 0.5, y: s * 0.54 + dropY)
-                    teaCtx.scaleBy(x: scaleDown, y: scaleDown)
-                    teaCtx.translateBy(x: -w * 0.5, y: -s * 0.54)
-                    drawStorybookStickerMilkTeaCup(
-                        ctx: &teaCtx,
-                        cx: w * 0.5,
-                        cy: s * 0.54,
-                        s: s,
-                        t: time,
-                        mood: mood,
-                        doneAge: doneAge
-                    )
+            // 1. Default Stage Layer:
+            //    - `.portrait` (default): Always-on high-profile 4-state Miaomiao chibi portrait + live mood cues
+            //    - `.teaCup` (optional): Low-key 4-state hand-drawn sticker milk-tea cup
+            if displayMode == .portrait {
+                let basePortraitAlpha = max(0, 1.0 - cameo.alpha * 1.15)
+                if basePortraitAlpha > 0.01 {
+                    ctx.drawLayer { baseCtx in
+                        baseCtx.opacity = basePortraitAlpha
+                        let retreat = CGFloat(cameo.alpha)
+                        let gentleScale = 1.0 - retreat * 0.08
+                        baseCtx.translateBy(x: w * 0.5, y: s * 0.54)
+                        baseCtx.scaleBy(x: gentleScale, y: gentleScale)
+                        baseCtx.translateBy(x: -w * 0.5, y: -s * 0.54)
+                        drawMiaomiaoBasePortrait(
+                            ctx: &baseCtx,
+                            w: w,
+                            s: s,
+                            t: time,
+                            mood: mood,
+                            doneAge: doneAge
+                        )
+                    }
+                }
+            } else {
+                let cupAlpha = max(0, 1.0 - cameo.alpha * 1.25)
+                if cupAlpha > 0.01 {
+                    ctx.drawLayer { teaCtx in
+                        teaCtx.opacity = cupAlpha
+                        let retreat = CGFloat(cameo.alpha)
+                        let scaleDown = 1.0 - retreat * 0.20
+                        let dropY = retreat * 2.4 * u
+                        teaCtx.translateBy(x: w * 0.5, y: s * 0.54 + dropY)
+                        teaCtx.scaleBy(x: scaleDown, y: scaleDown)
+                        teaCtx.translateBy(x: -w * 0.5, y: -s * 0.54)
+                        drawStorybookStickerMilkTeaCup(
+                            ctx: &teaCtx,
+                            cx: w * 0.5,
+                            cy: s * 0.54,
+                            s: s,
+                            t: time,
+                            mood: mood,
+                            doneAge: doneAge
+                        )
+                    }
                 }
             }
 
-            // 2. Occasional / Click-Summoned Miaomiao Easter Egg (100% strictly inside the notch/card box!)
+            // 2. Click-Triggered & Periodic 7-Action Mini-Theater (100% strictly inside the notch/card box!)
             if cameo.alpha > 0.01 {
                 // Soft warm rose-blush gold halo bloom during entrance
                 if cameo.entryProgress > 0.02 && cameo.entryProgress < 0.98 {
@@ -454,7 +482,7 @@ struct CompanionRendererView: View {
                         Path(ellipseIn: CGRect(x: w * 0.5 - haloR, y: s * 0.52 - haloR, width: haloR * 2, height: haloR * 2)),
                         with: .radialGradient(
                             Gradient(colors: [
-                                Color(red: 0.98, green: 0.76, blue: 0.80).opacity(0.24 * haloEnv),
+                                Color(red: 0.98, green: 0.76, blue: 0.80).opacity(0.26 * haloEnv),
                                 .clear
                             ]),
                             center: CGPoint(x: w * 0.5, y: s * 0.52),
@@ -467,11 +495,19 @@ struct CompanionRendererView: View {
                 let hopPop: CGFloat = cameo.isClickSummoned && pokeAge >= 0 && pokeAge < 0.58
                     ? CGFloat(sin((pokeAge / 0.58) * .pi)) * 0.075
                     : 0
-                let entryScale = Self.springEntryScale(cameo.entryProgress)
-                let exitScale = CGFloat(1.0 - 0.16 * Self.smoothstep(cameo.exitProgress))
+                let entryScale: CGFloat = displayMode == .portrait
+                    ? (0.90 + 0.10 * Self.springEntryScale(cameo.entryProgress))
+                    : Self.springEntryScale(cameo.entryProgress)
+                let exitScale: CGFloat = displayMode == .portrait
+                    ? CGFloat(1.0 - 0.06 * Self.smoothstep(cameo.exitProgress))
+                    : CGFloat(1.0 - 0.16 * Self.smoothstep(cameo.exitProgress))
                 let combinedScale = entryScale * exitScale
-                let entryRiseY = CGFloat((1.0 - Self.smoothstep(cameo.entryProgress)) * 3.0) * u
-                let exitDropY = CGFloat(Self.smoothstep(cameo.exitProgress) * 2.2) * u
+                let entryRiseY: CGFloat = displayMode == .portrait
+                    ? CGFloat((1.0 - Self.smoothstep(cameo.entryProgress)) * 1.2) * u
+                    : CGFloat((1.0 - Self.smoothstep(cameo.entryProgress)) * 3.0) * u
+                let exitDropY: CGFloat = displayMode == .portrait
+                    ? CGFloat(Self.smoothstep(cameo.exitProgress) * 1.0) * u
+                    : CGFloat(Self.smoothstep(cameo.exitProgress) * 2.2) * u
 
                 ctx.drawLayer { petCtx in
                     petCtx.opacity = cameo.alpha
@@ -492,7 +528,151 @@ struct CompanionRendererView: View {
         }
     }
 
-    // MARK: - 4-State Hand-Drawn Storybook Sticker Milk-Tea Cup (100% Matching Miaomiao Art Style)
+    // MARK: - Default High-Profile 4-State Miaomiao Portrait (Always On!)
+
+    private func drawMiaomiaoBasePortrait(
+        ctx: inout GraphicsContext,
+        w: CGFloat,
+        s: CGFloat,
+        t: Double,
+        mood: IslandMood,
+        doneAge: Double
+    ) {
+        guard let sprite = CompanionSpriteStore.miaomiaoSprites[mood] ?? CompanionSpriteStore.miaomiaoSprites[.done] else {
+            return
+        }
+        let u = s / 36.0
+        let cx = w * 0.5
+        let cy = s * 0.54
+
+        // Soft diffused mood backlight behind Miaomiao so she stands out crisply on dark glass
+        let idleBreath = 0.08 + 0.03 * (0.5 + 0.5 * sin(t * 0.9))
+        let glowColor: Color = switch mood {
+        case .idle: Color(red: 0.98, green: 0.86, blue: 0.90).opacity(idleBreath)
+        case .working: Color(red: 1.0, green: 0.80, blue: 0.52).opacity(0.24)
+        case .attention: Color(red: 1.0, green: 0.40, blue: 0.46).opacity(0.30)
+        case .done: Color(red: 0.36, green: 0.92, blue: 0.66).opacity(0.26)
+        }
+        let glowR = s * 0.50
+        ctx.fill(
+            Path(ellipseIn: CGRect(x: cx - glowR, y: cy - glowR * 0.90, width: glowR * 2, height: glowR * 1.80)),
+            with: .radialGradient(
+                Gradient(colors: [glowColor, .clear]),
+                center: CGPoint(x: cx, y: cy),
+                startRadius: s * 0.05,
+                endRadius: glowR
+            )
+        )
+
+        var offsetY: CGFloat = 0
+        var scaleX: CGFloat = 1.0
+        var scaleY: CGFloat = 1.0
+        var tiltRad: Double = 0
+        switch mood {
+        case .idle:
+            let breath = CGFloat(sin(t * 1.75))
+            offsetY = breath * s * 0.012
+            scaleX = 1.0 + breath * 0.015
+            scaleY = 1.0 - breath * 0.014
+        case .working:
+            let tap = CGFloat(abs(sin(t * 4.8)))
+            offsetY = -tap * s * 0.014
+            tiltRad = sin(t * 2.4) * 0.018
+        case .attention:
+            let hop = CGFloat(abs(sin(t * 3.1)))
+            offsetY = -hop * s * 0.022
+            tiltRad = sin(t * 3.1) * 0.024
+            // Periodic gentle attention nudge
+            let c = t.truncatingRemainder(dividingBy: 2.2)
+            let pos = c < 0 ? c + 2.2 : c
+            if pos < 0.34 {
+                let env = sin((pos / 0.34) * .pi)
+                tiltRad += sin(pos * 36.0) * 0.032 * env
+            }
+        case .done:
+            let bounce = CGFloat(abs(sin(t * 3.4)))
+            offsetY = -bounce * s * 0.020
+            scaleX = 1.0 - bounce * 0.010
+            scaleY = 1.0 + bounce * 0.014
+            tiltRad = sin(t * 1.9) * 0.024
+        }
+
+        let drawSide = s * (isCompactStage ? 1.08 : 1.05)
+        let center = CGPoint(x: cx, y: cy + offsetY)
+
+        // Live behind/around mood accents
+        if mood == .done && doneAge >= 0 && doneAge < 1.15 {
+            let entryGlow = sin((doneAge / 1.15) * .pi) * 0.28
+            let haloR = drawSide * 0.56
+            ctx.fill(
+                Path(ellipseIn: CGRect(x: center.x - haloR, y: center.y - haloR, width: haloR * 2, height: haloR * 2)),
+                with: .radialGradient(
+                    Gradient(colors: [Color(red: 0.56, green: 0.98, blue: 0.78).opacity(entryGlow), .clear]),
+                    center: center,
+                    startRadius: drawSide * 0.1,
+                    endRadius: haloR
+                )
+            )
+        }
+
+        CompanionSpriteStore.drawFluidSprite(
+            ctx: &ctx,
+            sprite: sprite,
+            center: center,
+            drawSide: drawSide,
+            scaleX: scaleX,
+            scaleY: scaleY,
+            tiltRad: tiltRad
+        )
+
+        // Subtle live foreground mood sparkle / alert cues (zero clutter on compact bar)
+        switch mood {
+        case .idle:
+            break
+        case .working:
+            if !isCompactStage {
+                drawMiniStar(
+                    ctx: &ctx,
+                    center: CGPoint(x: center.x + drawSide * 0.34, y: center.y - drawSide * 0.22),
+                    radius: 2.1 * u,
+                    color: Color(red: 1.0, green: 0.86, blue: 0.44),
+                    t: t * 1.15
+                )
+            }
+        case .attention:
+            // Expanding coral red radar pulse ring emanating from Miaomiao's `!` paddle on left
+            let paddleCenter = CGPoint(x: center.x - drawSide * 0.24, y: center.y - drawSide * 0.12)
+            let beatCycle = (t.truncatingRemainder(dividingBy: 1.65) + 1.65).truncatingRemainder(dividingBy: 1.65) / 1.65
+            let ringR = drawSide * CGFloat(0.11 + beatCycle * 0.24)
+            let ringAlpha = pow(max(0, 1.0 - beatCycle), 1.75) * (isCompactStage ? 0.62 : 0.55)
+            if ringAlpha > 0.02 {
+                ctx.stroke(
+                    Path(ellipseIn: CGRect(x: paddleCenter.x - ringR, y: paddleCenter.y - ringR, width: ringR * 2, height: ringR * 2)),
+                    with: .color(Color(red: 1.0, green: 0.38, blue: 0.42).opacity(ringAlpha)),
+                    style: StrokeStyle(lineWidth: max(0.8, 1.05 * u))
+                )
+            }
+        case .done:
+            drawMiniStar(
+                ctx: &ctx,
+                center: CGPoint(x: center.x + drawSide * 0.36, y: center.y - drawSide * 0.16),
+                radius: (isCompactStage ? 2.1 : 2.5) * u,
+                color: Color(red: 1.0, green: 0.86, blue: 0.48),
+                t: t * 1.1
+            )
+            if !isCompactStage {
+                drawMiniStar(
+                    ctx: &ctx,
+                    center: CGPoint(x: center.x - drawSide * 0.36, y: center.y - drawSide * 0.22),
+                    radius: 2.2 * u,
+                    color: Color(red: 0.42, green: 0.94, blue: 0.72),
+                    t: t * 1.1 + 1.4
+                )
+            }
+        }
+    }
+
+    // MARK: - 4-State Hand-Drawn Storybook Sticker Milk-Tea Cup (Optional Low-Key Mode)
 
     private func drawStorybookStickerMilkTeaCup(
         ctx: inout GraphicsContext,

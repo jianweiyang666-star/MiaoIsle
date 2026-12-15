@@ -387,6 +387,26 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         espMenuItem.submenu = espSubmenu
         menu.addItem(espMenuItem)
 
+        // Companion display mode submenu (default: 高调人像常驻)
+        let modeMenuItem = NSMenuItem(
+            title: "显示形象：\(coordinator.displayMode.label)",
+            action: nil,
+            keyEquivalent: ""
+        )
+        let modeSubmenu = NSMenu()
+        for mode in CompanionDisplayMode.allCases {
+            let entry = NSMenuItem(
+                title: coordinator.displayMode == mode ? "✓ \(mode.menuTitle)" : mode.menuTitle,
+                action: #selector(selectDisplayModeAction(_:)),
+                keyEquivalent: ""
+            )
+            entry.target = self
+            entry.representedObject = mode.rawValue
+            modeSubmenu.addItem(entry)
+        }
+        modeMenuItem.submenu = modeSubmenu
+        menu.addItem(modeMenuItem)
+
         // Showcase animation preview submenu
         let previewLabel: String
         if let override = coordinator.previewMoodOverride {
@@ -599,6 +619,15 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
                 guard let self else { return }
                 self.updateStatusBarIcon()
                 self.syncPerimeterOverlay(display: true)
+            }
+            .store(in: &cancellables)
+
+        coordinator.$displayMode
+            .removeDuplicates()
+            .receive(on: RunLoop.main)
+            .sink { [weak self] _ in
+                guard let self else { return }
+                self.updateStatusBarIcon()
             }
             .store(in: &cancellables)
     }
@@ -1246,15 +1275,64 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         return img
     }()
 
+    private lazy var menuBarMiaomiaoAvatarIcon: NSImage = {
+        let size = NSSize(width: 19, height: 19)
+        guard let source = CompanionSpriteStore.avatarImage(for: .miaomiao) else {
+            return menuBarTakeawayCupIcon
+        }
+        let img = NSImage(size: size, flipped: false) { _ in
+            let badgeRect = NSRect(x: 0.5, y: 0.5, width: 18, height: 18)
+            let clipPath = NSBezierPath(ovalIn: badgeRect)
+
+            NSGraphicsContext.saveGraphicsState()
+            clipPath.addClip()
+
+            // Soft warm ivory-blush backdrop so Miaomiao's chibi portrait pops cleanly on both Light & Dark macOS menu bars
+            NSColor(calibratedRed: 1.0, green: 0.96, blue: 0.96, alpha: 0.94).setFill()
+            badgeRect.fill()
+
+            NSGraphicsContext.current?.imageInterpolation = .high
+            let srcSize = source.size
+            // Crop tightly around Miaomiao's smiling face + pearl hairclip (top-centered head region in AppKit bottom-left coords)
+            let cropSide = srcSize.width * 0.62
+            let cropX = (srcSize.width - cropSide) * 0.5
+            let cropY = srcSize.height * 0.35
+            source.draw(
+                in: badgeRect.insetBy(dx: -0.6, dy: -0.6),
+                from: NSRect(x: cropX, y: cropY, width: cropSide, height: cropSide),
+                operation: .sourceOver,
+                fraction: 1.0
+            )
+            NSGraphicsContext.restoreGraphicsState()
+
+            // Subtle rose-ivory hairline rim
+            NSColor(calibratedRed: 0.95, green: 0.72, blue: 0.76, alpha: 0.85).setStroke()
+            clipPath.lineWidth = 0.8
+            clipPath.stroke()
+            return true
+        }
+        img.isTemplate = false
+        img.accessibilityDescription = "苗屿"
+        return img
+    }()
+
     private func updateStatusBarIcon() {
         guard let button = statusItem?.button else { return }
-        button.image = menuBarTakeawayCupIcon
+        button.image = coordinator.displayMode == .portrait
+            ? menuBarMiaomiaoAvatarIcon
+            : menuBarTakeawayCupIcon
 
         let alertCount = coordinator.redCount + coordinator.greenCount
         button.title = alertCount > 0 ? " \(alertCount)" : ""
     }
 
     // MARK: - Actions
+
+    @objc private func selectDisplayModeAction(_ sender: NSMenuItem) {
+        guard let raw = sender.representedObject as? String,
+              let mode = CompanionDisplayMode(rawValue: raw) else { return }
+        coordinator.setDisplayMode(mode)
+    }
 
     @objc private func selectDailyBudgetMenuAction(_ sender: NSMenuItem) {
         coordinator.setDailyTokenBudget(sender.tag)

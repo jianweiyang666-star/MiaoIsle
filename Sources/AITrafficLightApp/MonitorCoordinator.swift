@@ -63,6 +63,7 @@ public final class MonitorCoordinator: ObservableObject {
     @Published public var displayMaxRefreshRate: Int = 60
     @Published public private(set) var isPowerSavingDisplay: Bool = false
     @Published public var theme: IslandTheme = .miaomiao
+    @Published public var displayMode: CompanionDisplayMode = .portrait
     @Published public var hoverToExpand: Bool = true
     @Published public var autoReadGreen: Bool = true
     @Published public private(set) var disabledApps: Set<AIApp> = []
@@ -140,6 +141,7 @@ public final class MonitorCoordinator: ObservableObject {
     private var powerStateObserver: NSObjectProtocol? = nil
 
     private static let themeDefaultsKey = "MiaoIsle.Theme"
+    private static let displayModeDefaultsKey = "MiaoIsle.DisplayMode"
     private static let hoverExpandDefaultsKey = "MiaoIsle.HoverExpand"
     private static let autoReadGreenDefaultsKey = "MiaoIsle.AutoReadGreen"
     private static let disabledAppsDefaultsKey = "MiaoIsle.DisabledApps"
@@ -183,6 +185,12 @@ public final class MonitorCoordinator: ObservableObject {
         self.isClaudeHookInstalled = hookManager.isInstalled()
 
         self.theme = .miaomiao
+        if let rawMode = UserDefaults.standard.string(forKey: Self.displayModeDefaultsKey),
+           let savedMode = CompanionDisplayMode(rawValue: rawMode) {
+            self.displayMode = savedMode
+        } else {
+            self.displayMode = .portrait
+        }
         if UserDefaults.standard.object(forKey: Self.hoverExpandDefaultsKey) != nil {
             self.hoverToExpand = UserDefaults.standard.bool(forKey: Self.hoverExpandDefaultsKey)
         }
@@ -425,6 +433,15 @@ public final class MonitorCoordinator: ObservableObject {
     public func selectTheme(_ newTheme: IslandTheme) {
         theme = newTheme
         UserDefaults.standard.set(newTheme.rawValue, forKey: Self.themeDefaultsKey)
+    }
+
+    public func setDisplayMode(_ newMode: CompanionDisplayMode) {
+        displayMode = newMode
+        UserDefaults.standard.set(newMode.rawValue, forKey: Self.displayModeDefaultsKey)
+    }
+
+    public func toggleDisplayMode() {
+        setDisplayMode(displayMode == .portrait ? .teaCup : .portrait)
     }
 
     public func setHoverToExpand(_ enabled: Bool) {

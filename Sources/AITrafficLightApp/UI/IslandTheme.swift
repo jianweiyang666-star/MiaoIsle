@@ -42,6 +42,25 @@ public enum IslandMood: String, CaseIterable, Sendable {
     }
 }
 
+public enum CompanionDisplayMode: String, Codable, CaseIterable, Sendable {
+    case portrait
+    case teaCup
+
+    public var label: String {
+        switch self {
+        case .portrait: return "高调人像"
+        case .teaCup: return "低调奶茶"
+        }
+    }
+
+    public var menuTitle: String {
+        switch self {
+        case .portrait: return "高调人像（常驻苗苗）"
+        case .teaCup: return "低调奶茶（点杯召唤）"
+        }
+    }
+}
+
 public enum IslandTheme: String, Codable, CaseIterable, Identifiable, Sendable {
     case miaomiao
 
@@ -51,26 +70,52 @@ public enum IslandTheme: String, Codable, CaseIterable, Identifiable, Sendable {
 
     public var menuTitle: String { "苗苗" }
 
-    public var symbolName: String { "cup.and.saucer.fill" }
+    public var symbolName: String { "sparkles" }
 
     public var chipAccent: Color {
         Color(red: 0.94, green: 0.68, blue: 0.73)
     }
 
-    public func headline(mood: IslandMood, red: Int, yellow: Int, green: Int) -> String {
-        switch mood {
-        case .attention:
-            return red > 0 ? "等你拍板 · \(red) 条待确认" : "有对话等你确认"
-        case .working:
-            return yellow > 0 ? "正在泡茶 · \(yellow) 个进行中" : "温润泡茶中"
-        case .done:
-            return green > 0 ? "这杯满杯啦 · \(green) 个待查看" : "任务已完成"
-        case .idle:
-            return "静置守候中"
+    public func headline(
+        mood: IslandMood,
+        red: Int,
+        yellow: Int,
+        green: Int,
+        displayMode: CompanionDisplayMode = .portrait
+    ) -> String {
+        switch displayMode {
+        case .portrait:
+            switch mood {
+            case .attention:
+                return red > 0 ? "等你拍板 · \(red) 条待确认" : "有对话等你确认"
+            case .working:
+                return yellow > 0 ? "认真干活 · \(yellow) 个进行中" : "专注干活中"
+            case .done:
+                return green > 0 ? "完工比耶 · \(green) 个待查看" : "任务已完工"
+            case .idle:
+                return "苗苗打盹守候中"
+            }
+        case .teaCup:
+            switch mood {
+            case .attention:
+                return red > 0 ? "等你拍板 · \(red) 条待确认" : "有对话等你确认"
+            case .working:
+                return yellow > 0 ? "正在泡茶 · \(yellow) 个进行中" : "温润泡茶中"
+            case .done:
+                return green > 0 ? "这杯满杯啦 · \(green) 个待查看" : "任务已完成"
+            case .idle:
+                return "静置守候中"
+            }
         }
     }
 
-    public func subtitle(mood: IslandMood, red: Int, yellow: Int, green: Int) -> String {
+    public func subtitle(
+        mood: IslandMood,
+        red: Int,
+        yellow: Int,
+        green: Int,
+        displayMode: CompanionDisplayMode = .portrait
+    ) -> String {
         var parts: [String] = []
         if red > 0 { parts.append("\(red) 待处理") }
         if yellow > 0 { parts.append("\(yellow) 进行中") }
@@ -78,7 +123,9 @@ public enum IslandTheme: String, Codable, CaseIterable, Identifiable, Sendable {
         if !parts.isEmpty {
             return parts.joined(separator: " · ")
         }
-        return "点一下奶茶杯，召唤苗苗彩蛋"
+        return displayMode == .portrait
+            ? "点一下苗苗，切换 7 套专属小动作"
+            : "点一下奶茶杯，召唤苗苗彩蛋"
     }
 
     public func pokeMessage(count: Int) -> String {

@@ -8,58 +8,62 @@ enum SnapshotPreviewRenderer {
         try FileManager.default.createDirectory(at: outputDir, withIntermediateDirectories: true)
 
         try savePNG(
-            view: teaStatesMatrixView,
-            to: outputDir.appendingPathComponent("01_tea_4_states.png")
+            view: miaomiaoPortrait4StatesView,
+            to: outputDir.appendingPathComponent("01_miaomiao_4_states.png")
         )
         try savePNG(
-            view: miaomiaoEasterEggMatrixView,
-            to: outputDir.appendingPathComponent("02_miaomiao_easter_egg.png")
+            view: teaStatesMatrixView,
+            to: outputDir.appendingPathComponent("02_tea_4_states.png")
         )
         try savePNG(
             view: notchCompactShowcaseView,
-            to: outputDir.appendingPathComponent("03_notch_compact_tea_and_cameo.png")
+            to: outputDir.appendingPathComponent("03_notch_compact_portrait_and_tea.png")
         )
         try savePNG(
-            view: expandedIslandPreview(mood: .working, isNotch: true, forceEasterEgg: false),
-            to: outputDir.appendingPathComponent("04_expanded_tea_default.png")
+            view: expandedIslandPreview(mood: .working, isNotch: true, displayMode: .portrait, forceEasterEgg: false),
+            to: outputDir.appendingPathComponent("04_expanded_portrait_working.png")
         )
         try savePNG(
-            view: expandedIslandPreview(mood: .working, isNotch: true, forceEasterEgg: true, pokeCount: 1),
-            to: outputDir.appendingPathComponent("05_expanded_miaomiao_summoned.png")
+            view: expandedIslandPreview(mood: .attention, isNotch: true, displayMode: .portrait, forceEasterEgg: false),
+            to: outputDir.appendingPathComponent("05_expanded_portrait_attention.png")
         )
         try savePNG(
-            view: expandedIslandPreview(mood: .attention, isNotch: true, forceEasterEgg: true, pokeCount: 3),
-            to: outputDir.appendingPathComponent("06_expanded_miaomiao_bughunt.png")
+            view: expandedIslandPreview(mood: .working, isNotch: true, displayMode: .portrait, forceEasterEgg: true, pokeCount: 3),
+            to: outputDir.appendingPathComponent("06_expanded_portrait_bughunt.png")
         )
         try savePNG(
-            view: expandedIslandPreview(mood: .done, isNotch: false, forceEasterEgg: false),
-            to: outputDir.appendingPathComponent("07_expanded_done_tea.png")
+            view: expandedIslandPreview(mood: .done, isNotch: false, displayMode: .portrait, forceEasterEgg: false),
+            to: outputDir.appendingPathComponent("07_expanded_portrait_done.png")
         )
         try savePNG(
-            view: expandedIslandPreview(mood: .working, isNotch: true, forceEasterEgg: false, openUsagePopover: true),
-            to: outputDir.appendingPathComponent("08_expanded_usage_popover.png")
+            view: expandedIslandPreview(mood: .working, isNotch: true, displayMode: .portrait, forceEasterEgg: false, openMoreMenu: true),
+            to: outputDir.appendingPathComponent("08_expanded_more_menu.png")
         )
         try savePNG(
             view: miaomiaoAllActionsShowcaseView,
             to: outputDir.appendingPathComponent("09_miaomiao_7_actions.png")
         )
+        try savePNG(
+            view: expandedIslandPreview(mood: .working, isNotch: true, displayMode: .teaCup, forceEasterEgg: false),
+            to: outputDir.appendingPathComponent("10_expanded_teacup_optional.png")
+        )
     }
 
-    private static var teaStatesMatrixView: some View {
+    private static var miaomiaoPortrait4StatesView: some View {
         let moods: [(IslandMood, String)] = [
-            (.idle, "静置 · 极简微凉"),
-            (.working, "泡茶 · 温润冒热气"),
-            (.attention, "停泡 · 微颤红点提示"),
-            (.done, "满杯 · 暖金清翠星芒")
+            (.idle, "打盹 · 枕头轻呼 zZz"),
+            (.working, "干活 · 开心敲 MacBook"),
+            (.attention, "等你 · 举 ! 牌 + 珊瑚脉冲"),
+            (.done, "完工 · 捧奶茶比耶 + 星芒")
         ]
         return VStack(alignment: .leading, spacing: 18) {
             VStack(alignment: .leading, spacing: 4) {
-                Text("苗屿 MiaoIsle · 日常 4 态手绘贴纸奶茶杯")
+                Text("苗屿 MiaoIsle · 默认高调常驻 4 态苗苗人像")
                     .font(.system(size: 19, weight: .bold, design: .rounded))
                     .foregroundStyle(.white)
-                Text("与苗苗 32 张手绘精灵图 100% 同画风：小花 / 奶油爱心 / 草莓 / 抹茶嫩叶四色奶茶杯")
+                Text("打开即常驻苗苗 Q 版手绘形象，4 态状态一目了然；点一下苗苗即可轮播 7 套 4 帧专属小剧场")
                     .font(.system(size: 11.5))
-                    .foregroundStyle(.white.opacity(0.60))
+                    .foregroundStyle(.white.opacity(0.62))
             }
 
             HStack(spacing: 14) {
@@ -72,15 +76,22 @@ enum SnapshotPreviewRenderer {
                                     RoundedRectangle(cornerRadius: 16, style: .continuous)
                                         .strokeBorder(Color.white.opacity(0.12), lineWidth: 0.7)
                                 )
-                            CompanionRendererView(theme: .miaomiao, mood: mood, size: 64, staticTime: 1.45, forceEasterEgg: false)
+                            CompanionRendererView(
+                                theme: .miaomiao,
+                                mood: mood,
+                                size: 64,
+                                displayMode: .portrait,
+                                staticTime: mood == .attention ? 0.42 : 1.45,
+                                forceEasterEgg: false
+                            )
                         }
-                        .frame(width: 122, height: 92)
+                        .frame(width: 126, height: 94)
 
                         HStack(spacing: 5) {
                             Circle().fill(mood.accentColor).frame(width: 6.5, height: 6.5)
                             Text(caption)
                                 .font(.system(size: 10.5, weight: .medium, design: .rounded))
-                                .foregroundStyle(.white.opacity(0.84))
+                                .foregroundStyle(.white.opacity(0.86))
                         }
                     }
                 }
@@ -91,19 +102,19 @@ enum SnapshotPreviewRenderer {
         .preferredColorScheme(.dark)
     }
 
-    private static var miaomiaoEasterEggMatrixView: some View {
+    private static var teaStatesMatrixView: some View {
         let moods: [(IslandMood, String)] = [
-            (.idle, "空闲彩蛋 · 打盹惊醒"),
-            (.working, "进行中彩蛋 · 放大镜抓Bug"),
-            (.attention, "待处理彩蛋 · 托腮亮灯"),
-            (.done, "已完成彩蛋 · 慢品奶茶")
+            (.idle, "静置 · 灰棕小花杯"),
+            (.working, "泡茶 · 焦糖爱心热气"),
+            (.attention, "停泡 · 草莓红点脉冲"),
+            (.done, "满杯 · 抹茶嫩叶星芒")
         ]
         return VStack(alignment: .leading, spacing: 18) {
             VStack(alignment: .leading, spacing: 4) {
-                Text("苗苗彩蛋 · 点击奶茶杯召唤 / 偶发框内露脸")
+                Text("可选「低调奶茶模式」· 4 态手绘贴纸奶茶杯")
                     .font(.system(size: 19, weight: .bold, design: .rounded))
                     .foregroundStyle(.white)
-                Text("点一下奶茶杯即可原地召唤苗苗互动；日常也会偶尔在左框悄悄客串几秒，绝不往下掉出刘海")
+                Text("右上角 ··· 或菜单栏可随时一键切换低调奶茶杯；点击杯子依旧可以原地召唤苗苗彩蛋")
                     .font(.system(size: 11.5))
                     .foregroundStyle(.white.opacity(0.60))
             }
@@ -118,13 +129,23 @@ enum SnapshotPreviewRenderer {
                                     RoundedRectangle(cornerRadius: 16, style: .continuous)
                                         .strokeBorder(Color.white.opacity(0.12), lineWidth: 0.7)
                                 )
-                            CompanionRendererView(theme: .miaomiao, mood: mood, size: 64, staticTime: 1.15, forceEasterEgg: true)
+                            CompanionRendererView(
+                                theme: .miaomiao,
+                                mood: mood,
+                                size: 64,
+                                displayMode: .teaCup,
+                                staticTime: 1.45,
+                                forceEasterEgg: false
+                            )
                         }
-                        .frame(width: 122, height: 92)
+                        .frame(width: 126, height: 94)
 
-                        Text(caption)
-                            .font(.system(size: 10.5, weight: .medium, design: .rounded))
-                            .foregroundStyle(.white.opacity(0.82))
+                        HStack(spacing: 5) {
+                            Circle().fill(mood.accentColor).frame(width: 6.5, height: 6.5)
+                            Text(caption)
+                                .font(.system(size: 10.5, weight: .medium, design: .rounded))
+                                .foregroundStyle(.white.opacity(0.84))
+                        }
                     }
                 }
             }
@@ -149,7 +170,7 @@ enum SnapshotPreviewRenderer {
                 Text("苗屿 MiaoIsle · 苗苗 7 组 4 帧专属动效全景")
                     .font(.system(size: 19, weight: .bold, design: .rounded))
                     .foregroundStyle(.white)
-                Text("点击顶部奶茶杯按序轮播 7 组原位 4 帧小剧场；日常状态自动按空闲 / 进行中 / 待处理 / 已完成智能切换")
+                Text("点一下苗苗按序轮播 7 组原位 4 帧小剧场；日常每 30 秒也会自动表演一小段状态彩蛋")
                     .font(.system(size: 11.5))
                     .foregroundStyle(.white.opacity(0.60))
             }
@@ -168,6 +189,7 @@ enum SnapshotPreviewRenderer {
                                 theme: .miaomiao,
                                 mood: .working,
                                 size: 62,
+                                displayMode: .portrait,
                                 pokeNonce: slot,
                                 staticTime: 1.25,
                                 forceEasterEgg: true
@@ -188,21 +210,21 @@ enum SnapshotPreviewRenderer {
     }
 
     private static var notchCompactShowcaseView: some View {
-        let rows: [(String, IslandMood, Bool, Double)] = [
-            ("空闲 · 灰棕小花静置奶茶杯（零干扰）", .idle, false, 1.4),
-            ("进行中 · 焦糖奶油爱心杯 + 温润热气", .working, false, 1.4),
-            ("待处理 · 草莓粉花歪头杯 + 珊瑚红提示点", .attention, false, 0.16),
-            ("已完成 · 抹茶嫩叶满杯 + 暖金清翠星芒", .done, false, 1.4),
-            ("偶发彩蛋 · 苗苗在刘海左框原位露脸客串（抓Bug / 品奶茶）", .working, true, 1.25)
+        let rows: [(String, IslandMood, CompanionDisplayMode, Bool, Double)] = [
+            ("默认 · 空闲（打盹）— 苗苗抱枕头安心小憩", .idle, .portrait, false, 1.4),
+            ("默认 · 进行中（干活）— 苗苗开心敲 MacBook", .working, .portrait, false, 1.4),
+            ("默认 · 待处理（等你）— 苗苗举 ! 牌 + 珊瑚红脉冲", .attention, .portrait, false, 0.36),
+            ("默认 · 已完成（完工）— 苗苗捧奶茶比耶 + 星芒", .done, .portrait, false, 1.4),
+            ("可选 · 低调奶茶模式（泡茶）— 随时可一键切回手绘奶茶杯", .working, .teaCup, false, 1.4)
         ]
 
         return VStack(alignment: .leading, spacing: 14) {
-            Text("刘海栏常驻态 · 4 态手绘贴纸奶茶杯 + 框内苗苗彩蛋")
+            Text("刘海栏常驻态 · 默认高调苗苗人像（4 态）+ 可选低调奶茶杯")
                 .font(.system(size: 17, weight: .bold, design: .rounded))
                 .foregroundStyle(.white)
 
             ForEach(Array(rows.enumerated()), id: \.offset) { _, row in
-                notchCompactRow(label: row.0, mood: row.1, easterEgg: row.2, time: row.3)
+                notchCompactRow(label: row.0, mood: row.1, displayMode: row.2, easterEgg: row.3, time: row.4)
             }
         }
         .padding(22)
@@ -210,9 +232,16 @@ enum SnapshotPreviewRenderer {
         .preferredColorScheme(.dark)
     }
 
-    private static func notchCompactRow(label: String, mood: IslandMood, easterEgg: Bool, time: Double) -> some View {
+    private static func notchCompactRow(
+        label: String,
+        mood: IslandMood,
+        displayMode: CompanionDisplayMode,
+        easterEgg: Bool,
+        time: Double
+    ) -> some View {
         let coord = MonitorCoordinator()
         coord.theme = .miaomiao
+        coord.displayMode = displayMode
         coord.hasNotchScreen = true
         coord.dockMode = .notch
         coord.notchPhysicalWidth = 176
@@ -255,12 +284,15 @@ enum SnapshotPreviewRenderer {
     private static func expandedIslandPreview(
         mood: IslandMood,
         isNotch: Bool,
+        displayMode: CompanionDisplayMode,
         forceEasterEgg: Bool,
         pokeCount: Int = 0,
-        openUsagePopover: Bool = false
+        openUsagePopover: Bool = false,
+        openMoreMenu: Bool = false
     ) -> some View {
         let coord = MonitorCoordinator()
         coord.theme = .miaomiao
+        coord.displayMode = displayMode
         coord.hasNotchScreen = isNotch
         coord.dockMode = isNotch ? .notch : .topIsland
         coord.notchPhysicalWidth = 176
@@ -287,6 +319,9 @@ enum SnapshotPreviewRenderer {
         if openUsagePopover {
             coord.isUsagePopoverOpen = true
         }
+        if openMoreMenu {
+            coord.isMoreMenuOpen = true
+        }
         if forceEasterEgg && pokeCount > 0 {
             for _ in 0..<pokeCount {
                 coord.pokeCompanion()
@@ -312,7 +347,7 @@ enum SnapshotPreviewRenderer {
                 onCycleDockMode: {},
                 onResetPosition: {},
                 onClose: {},
-                staticTime: 1.45,
+                staticTime: mood == .attention ? 0.38 : 1.45,
                 forceEasterEgg: forceEasterEgg
             )
             .frame(width: size.width + 36, height: size.height + 32, alignment: .top)
