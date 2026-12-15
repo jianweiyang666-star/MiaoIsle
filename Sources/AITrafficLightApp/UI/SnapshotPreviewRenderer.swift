@@ -54,10 +54,10 @@ enum SnapshotPreviewRenderer {
         ]
         return VStack(alignment: .leading, spacing: 18) {
             VStack(alignment: .leading, spacing: 4) {
-                Text("苗屿 MiaoIsle · 日常 4 态精品花茶/奶茶杯")
+                Text("苗屿 MiaoIsle · 日常 4 态奶盖波波杯")
                     .font(.system(size: 19, weight: .bold, design: .rounded))
                     .foregroundStyle(.white)
-                Text("平时由一杯极简白杯奶茶安静传达 AI 状态，零打扰不抢视线")
+                Text("绵密白奶盖 + 3 颗黑糖波波 + 随状态变色茶底，安静传达 AI 状态")
                     .font(.system(size: 11.5))
                     .foregroundStyle(.white.opacity(0.60))
             }
@@ -189,15 +189,15 @@ enum SnapshotPreviewRenderer {
 
     private static var notchCompactShowcaseView: some View {
         let rows: [(String, IslandMood, Bool, Double)] = [
-            ("空闲 · 极简静置奶茶杯（零干扰）", .idle, false, 1.4),
-            ("进行中 · 温润玫瑰棕热气泡茶", .working, false, 1.4),
-            ("待处理 · 微颤奶茶杯 + 珊瑚红提示点", .attention, false, 0.16),
-            ("已完成 · 暖金满杯 + 清翠星芒", .done, false, 1.4),
+            ("空闲 · 极简静置奶盖波波杯（零干扰）", .idle, false, 1.4),
+            ("进行中 · 暖燕麦奶茶 + 温润热气", .working, false, 1.4),
+            ("待处理 · 草莓玫瑰茶底 + 珊瑚红提示点", .attention, false, 0.16),
+            ("已完成 · 清翠抹茶奶盖 + 暖金星芒", .done, false, 1.4),
             ("偶发彩蛋 · 苗苗在刘海左框原位露脸客串（抓Bug / 品奶茶）", .working, true, 1.25)
         ]
 
         return VStack(alignment: .leading, spacing: 14) {
-            Text("刘海栏常驻态 · 4 态花茶/奶茶杯 + 框内苗苗彩蛋")
+            Text("刘海栏常驻态 · 4 态奶盖波波杯 + 框内苗苗彩蛋")
                 .font(.system(size: 17, weight: .bold, design: .rounded))
                 .foregroundStyle(.white)
 

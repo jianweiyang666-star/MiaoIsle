@@ -1175,58 +1175,36 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             NSColor.black.setFill()
             NSColor.black.setStroke()
 
-            // 1. Minimalist tilted drinking straw emerging from dome lid
+            // 1. Minimalist tilted boba straw
             let straw = NSBezierPath()
-            straw.lineWidth = 1.6
+            straw.lineWidth = 1.75
             straw.lineCapStyle = .round
-            straw.move(to: NSPoint(x: 9.2, y: 12.6))
-            straw.line(to: NSPoint(x: 11.4, y: 16.8))
+            straw.move(to: NSPoint(x: 9.2, y: 12.2))
+            straw.line(to: NSPoint(x: 11.7, y: 16.8))
             straw.stroke()
 
-            // 2. Soft curved dome milk-tea lid + clean rim overhang
-            let dome = NSBezierPath()
-            dome.move(to: NSPoint(x: 4.0, y: 11.9))
-            dome.curve(
-                to: NSPoint(x: 14.0, y: 11.9),
-                controlPoint1: NSPoint(x: 4.8, y: 15.1),
-                controlPoint2: NSPoint(x: 13.2, y: 15.1)
+            // 2. Rounded cylindrical boba milk-foam glass silhouette
+            let body = NSBezierPath(
+                roundedRect: NSRect(x: 3.4, y: 1.5, width: 11.2, height: 11.6),
+                xRadius: 2.6,
+                yRadius: 2.6
             )
-            dome.close()
-            dome.fill()
-
-            let lidBase = NSBezierPath(
-                roundedRect: NSRect(x: 2.8, y: 10.6, width: 12.4, height: 1.85),
-                xRadius: 0.9,
-                yRadius: 0.9
-            )
-            lidBase.fill()
-
-            // 3. Tapered specialty milk-tea takeaway cup body below lid seam
-            let body = NSBezierPath()
-            body.move(to: NSPoint(x: 3.9, y: 9.85))
-            body.line(to: NSPoint(x: 14.1, y: 9.85))
-            body.line(to: NSPoint(x: 12.7, y: 2.1))
-            body.curve(
-                to: NSPoint(x: 11.8, y: 1.4),
-                controlPoint1: NSPoint(x: 12.6, y: 1.65),
-                controlPoint2: NSPoint(x: 12.25, y: 1.4)
-            )
-            body.line(to: NSPoint(x: 6.2, y: 1.4))
-            body.curve(
-                to: NSPoint(x: 5.3, y: 2.1),
-                controlPoint1: NSPoint(x: 5.75, y: 1.4),
-                controlPoint2: NSPoint(x: 5.4, y: 1.65)
-            )
-            body.close()
             body.fill()
 
-            // 4. Crisp SF-Symbol-style sleeve grooves & center pearl emblem cutout
+            // 3. Crisp SF-Symbol-style wavy milk-foam separation seam & 3 boba pearl cutouts at bottom
             if let ctx = NSGraphicsContext.current?.cgContext {
                 ctx.saveGState()
                 ctx.setBlendMode(.clear)
-                ctx.fill(CGRect(x: 3.0, y: 7.75, width: 12.0, height: 0.85))
-                ctx.fill(CGRect(x: 3.0, y: 3.65, width: 12.0, height: 0.85))
-                ctx.fillEllipse(in: CGRect(x: 7.65, y: 4.85, width: 2.7, height: 2.7))
+                ctx.setLineWidth(1.0)
+                ctx.setLineCap(.round)
+                ctx.move(to: CGPoint(x: 3.2, y: 9.5))
+                ctx.addQuadCurve(to: CGPoint(x: 9.0, y: 9.3), control: CGPoint(x: 6.1, y: 8.6))
+                ctx.addQuadCurve(to: CGPoint(x: 14.8, y: 9.5), control: CGPoint(x: 11.9, y: 10.1))
+                ctx.strokePath()
+
+                for px in [5.4, 8.2, 11.0] as [CGFloat] {
+                    ctx.fillEllipse(in: CGRect(x: px, y: 2.7, width: 1.8, height: 1.8))
+                }
                 ctx.restoreGState()
             }
             return true
