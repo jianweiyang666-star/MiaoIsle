@@ -161,7 +161,7 @@ public final class ESP32HardwareBridge: NSObject, ObservableObject {
     private let browser = NetServiceBrowser()
     private var resolvingServices: [NetService] = []
     private let session: URLSession
-    private let serialQueue = DispatchQueue(label: "com.ainotchisland.esp32.serial", qos: .utility)
+    private let serialQueue = DispatchQueue(label: "com.miaomiao.miaoisle.esp32.serial", qos: .utility)
     private var heartbeatTimer: Timer?
     private var lastPayload: ESP32HardwarePayload?
     private var lastSentPayload: ESP32HardwarePayload?

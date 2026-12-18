@@ -200,7 +200,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
 
     private func syncPerimeterOverlay(display: Bool = true) {
         _ = display
-        // Minimalist in-notch design: XiaoZhi appears purely inside the notch/card box as an Easter Egg
+        // Minimalist in-notch design: Miaomiao animates purely inside the notch/card box
         // and never drops downward over browser tabs or window titlebars.
         perimeterOverlayPanel?.orderOut(nil)
     }
@@ -628,6 +628,15 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             .sink { [weak self] _ in
                 guard let self else { return }
                 self.updateStatusBarIcon()
+            }
+            .store(in: &cancellables)
+
+        coordinator.$isAccessibilityTrusted
+            .removeDuplicates()
+            .receive(on: RunLoop.main)
+            .sink { [weak self] _ in
+                guard let self, self.coordinator.isDrawerOpen, self.coordinator.isMoreMenuOpen else { return }
+                self.applyPanelLayout(immediate: false)
             }
             .store(in: &cancellables)
     }

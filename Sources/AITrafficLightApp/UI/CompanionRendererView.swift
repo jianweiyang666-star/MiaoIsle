@@ -342,16 +342,16 @@ struct CompanionRendererView: View {
             return pokeState
         }
 
-        // 2. Status-change brief greeting animation & periodic mini-theater
-        let allowAutoTheater = (displayMode == .portrait) || isCompactStage
-        if allowAutoTheater {
+        // 2. Status-change brief greeting cameo (only in low-key teaCup mode so Miaomiao pops out of the cup;
+        //    in portrait mode Miaomiao is already visible with dedicated alert/celebration portraits!)
+        if displayMode == .teaCup && isCompactStage {
             let moodGreetingAction: CameoAction = switch mood {
             case .attention: .thinking
             case .done: .teaSip
             case .working: .bugHunt
             case .idle: .napStartle
             }
-            if isCompactStage, let moodState = buildState(
+            if let moodState = buildState(
                 age: moodCameoAge,
                 duration: Self.moodCameoDuration,
                 fadeIn: 0.32,
@@ -361,8 +361,13 @@ struct CompanionRendererView: View {
             ) {
                 return moodState
             }
+        }
 
-            // 3. Occasional automatic mini-theater (every 30s in portrait mode, 48s in teaCup mode)
+        // 3. Occasional automatic mini-theater
+        //    - Portrait mode: every 30s during idle/working/done (never overrides urgent red `!` paddle during attention)
+        //    - TeaCup mode: every 48s inside the compact left notch wing
+        let allowAutoTheater = (displayMode == .portrait && mood != .attention) || (displayMode == .teaCup && isCompactStage)
+        if allowAutoTheater {
             let cycle = displayMode == .portrait ? Self.portraitAutoActionCycle : Self.autoCameoCycle
             let win = displayMode == .portrait ? Self.portraitAutoActionWindow : Self.autoCameoWindow
             let mod = time.truncatingRemainder(dividingBy: cycle)
@@ -419,16 +424,19 @@ struct CompanionRendererView: View {
     }
 
     private func canvasView(time: Double, pokeAge: Double, moodCameoAge: Double, doneAge: Double) -> some View {
-        Canvas(opaque: false, rendersAsynchronously: false) { ctx, canvasSize in
+        Canvas(opaque: false, rendersAsynchronously: staticTime == nil) { ctx, canvasSize in
             let s = min(canvasSize.width, canvasSize.height)
             let w = canvasSize.width
             let u = s / 36.0
             let cameo = evaluateCameo(time: time, pokeAge: pokeAge, moodCameoAge: moodCameoAge, w: w, s: s)
 
             // 1. Default Stage Layer:
-            //    - `.portrait` (default): Always-on high-profile 4-state Miaomiao chibi portrait + live mood cues
+            //    - `.portrait` (default): Always-on high-profile 4-state Miaomiao chibi portrait + continuous mood glow
             //    - `.teaCup` (optional): Low-key 4-state hand-drawn sticker milk-tea cup
             if displayMode == .portrait {
+                // Keep soft diffused mood backlight continuous across both base portrait & 7-action mini-theater
+                drawPortraitMoodBacklight(ctx: &ctx, cx: w * 0.5, cy: s * 0.54, s: s, t: time, mood: mood)
+
                 let basePortraitAlpha = max(0, 1.0 - cameo.alpha * 1.15)
                 if basePortraitAlpha > 0.01 {
                     ctx.drawLayer { baseCtx in
@@ -530,22 +538,14 @@ struct CompanionRendererView: View {
 
     // MARK: - Default High-Profile 4-State Miaomiao Portrait (Always On!)
 
-    private func drawMiaomiaoBasePortrait(
+    private func drawPortraitMoodBacklight(
         ctx: inout GraphicsContext,
-        w: CGFloat,
+        cx: CGFloat,
+        cy: CGFloat,
         s: CGFloat,
         t: Double,
-        mood: IslandMood,
-        doneAge: Double
+        mood: IslandMood
     ) {
-        guard let sprite = CompanionSpriteStore.miaomiaoSprites[mood] ?? CompanionSpriteStore.miaomiaoSprites[.done] else {
-            return
-        }
-        let u = s / 36.0
-        let cx = w * 0.5
-        let cy = s * 0.54
-
-        // Soft diffused mood backlight behind Miaomiao so she stands out crisply on dark glass
         let idleBreath = 0.08 + 0.03 * (0.5 + 0.5 * sin(t * 0.9))
         let glowColor: Color = switch mood {
         case .idle: Color(red: 0.98, green: 0.86, blue: 0.90).opacity(idleBreath)
@@ -563,6 +563,22 @@ struct CompanionRendererView: View {
                 endRadius: glowR
             )
         )
+    }
+
+    private func drawMiaomiaoBasePortrait(
+        ctx: inout GraphicsContext,
+        w: CGFloat,
+        s: CGFloat,
+        t: Double,
+        mood: IslandMood,
+        doneAge: Double
+    ) {
+        guard let sprite = CompanionSpriteStore.miaomiaoSprites[mood] ?? CompanionSpriteStore.miaomiaoSprites[.done] else {
+            return
+        }
+        let u = s / 36.0
+        let cx = w * 0.5
+        let cy = s * 0.54
 
         var offsetY: CGFloat = 0
         var scaleX: CGFloat = 1.0

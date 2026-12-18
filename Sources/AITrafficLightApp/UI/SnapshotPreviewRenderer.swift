@@ -47,6 +47,14 @@ enum SnapshotPreviewRenderer {
             view: expandedIslandPreview(mood: .working, isNotch: true, displayMode: .teaCup, forceEasterEgg: false),
             to: outputDir.appendingPathComponent("10_expanded_teacup_optional.png")
         )
+        try savePNG(
+            view: expandedIslandPreview(mood: .working, isNotch: true, displayMode: .portrait, forceEasterEgg: false, openPushDingTalk: true),
+            to: outputDir.appendingPathComponent("11_expanded_push_dingtalk.png")
+        )
+        try savePNG(
+            view: expandedIslandPreview(mood: .working, isNotch: false, displayMode: .portrait, forceEasterEgg: false, dockOverride: .floating, openMoreMenu: true),
+            to: outputDir.appendingPathComponent("12_expanded_more_menu_floating.png")
+        )
     }
 
     private static var miaomiaoPortrait4StatesView: some View {
@@ -287,14 +295,16 @@ enum SnapshotPreviewRenderer {
         displayMode: CompanionDisplayMode,
         forceEasterEgg: Bool,
         pokeCount: Int = 0,
+        dockOverride: DockMode? = nil,
         openUsagePopover: Bool = false,
-        openMoreMenu: Bool = false
+        openMoreMenu: Bool = false,
+        openPushDingTalk: Bool = false
     ) -> some View {
         let coord = MonitorCoordinator()
         coord.theme = .miaomiao
         coord.displayMode = displayMode
         coord.hasNotchScreen = isNotch
-        coord.dockMode = isNotch ? .notch : .topIsland
+        coord.dockMode = dockOverride ?? (isNotch ? .notch : .topIsland)
         coord.notchPhysicalWidth = 176
         coord.notchHeight = 32
         coord.previewMoodOverride = mood
@@ -320,7 +330,12 @@ enum SnapshotPreviewRenderer {
             coord.isUsagePopoverOpen = true
         }
         if openMoreMenu {
+            coord.isAccessibilityTrusted = false
             coord.isMoreMenuOpen = true
+        }
+        if openPushDingTalk {
+            coord.setPreviewPushConfig(RemotePushConfig(enabled: true, channel: .dingtalk, endpointURL: "https://oapi.dingtalk.com/robot/send?access_token=demo", secret: "SECdemo"))
+            coord.isPushSettingsOpen = true
         }
         if forceEasterEgg && pokeCount > 0 {
             for _ in 0..<pokeCount {
