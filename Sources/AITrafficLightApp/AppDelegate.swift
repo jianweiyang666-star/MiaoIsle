@@ -643,13 +643,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
 
     private func observeScreenChanges() {
         NotificationCenter.default.publisher(for: NSApplication.didChangeScreenParametersNotification)
+            .merge(with: NSWorkspace.shared.notificationCenter.publisher(for: NSWorkspace.screensDidWakeNotification))
             .receive(on: RunLoop.main)
             .sink { [weak self] _ in
                 guard let self else { return }
                 self.refreshScreenNotchMetrics()
-                if self.coordinator.dockMode == .notch && !self.coordinator.hasNotchScreen {
-                    self.coordinator.dockMode = .topIsland
-                }
+                // A missing built-in display only temporarily overrides the preferred mode.
+                self.loadDockModePreference()
                 self.applyPanelLayout(immediate: true)
             }
             .store(in: &cancellables)
